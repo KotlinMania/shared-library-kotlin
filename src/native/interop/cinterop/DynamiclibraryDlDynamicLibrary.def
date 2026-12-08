@@ -1,0 +1,6 @@
+package = io.github.kotlinmania.sharedlibrary.dynamiclibrary.dl.cinterop
+headers = dynamiclibrary_dl_dynamic_library_wrapper.h
+headerFilter = dynamiclibrary_dl_dynamic_library_wrapper.h
+compilerOpts = -Isrc/native/interop/cinterop
+staticLibraries = dynamiclibrary_dl_dynamic_library_wrapper.a
+noStringConversion = sharedlibraryDynamiclibraryDlDynamicLibraryDlopen sharedlibraryDynamiclibraryDlDynamicLibraryDlsym sharedlibraryDynamiclibraryDlDynamicLibraryGetProcAddress
