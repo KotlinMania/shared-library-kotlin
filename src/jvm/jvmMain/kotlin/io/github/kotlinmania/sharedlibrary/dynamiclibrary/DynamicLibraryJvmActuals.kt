@@ -33,19 +33,37 @@ private object DynamiclibraryDlDynamicLibraryJniBridge {
                 "macos" -> "libsharedlibrary_jni.dylib"
                 else -> "libsharedlibrary_jni.so"
             }
+        val wantDebug =
+            System.getenv("KOTLINMANIA_FFI_DEBUG")?.lowercase() in setOf("1", "true", "yes") ||
+                System.getProperty("kotlinmania.ffi.debug", "").lowercase() in setOf("1", "true", "yes")
         val pathSep = System.getProperty("path.separator", ":")
         val libPathProp = System.getProperty("java.library.path", "")
         for (dirEntry in libPathProp.split(pathSep)) {
             if (dirEntry.isEmpty()) continue
-            val candidate = java.io.File(dirEntry, libFileName)
-            if (candidate.isFile) {
-                System.load(candidate.absolutePath)
-                return
+            val candidates =
+                if (wantDebug) {
+                    listOf(java.io.File(dirEntry, "debug/$libFileName"), java.io.File(dirEntry, libFileName))
+                } else {
+                    listOf(java.io.File(dirEntry, libFileName))
+                }
+            for (candidate in candidates) {
+                if (candidate.isFile) {
+                    System.load(candidate.absolutePath)
+                    return
+                }
             }
         }
-        val resourcePath = "io/github/kotlinmania/sharedlibrary/native/$hostPlatform-$hostArch/$libFileName"
-        val stream = DynamiclibraryDlDynamicLibraryJniBridge::class.java.classLoader?.getResourceAsStream(resourcePath)
-        if (stream != null) {
+        val resourcePaths =
+            if (wantDebug) {
+                listOf(
+                    "io/github/kotlinmania/sharedlibrary/native/$hostPlatform-$hostArch/debug/$libFileName",
+                    "io/github/kotlinmania/sharedlibrary/native/$hostPlatform-$hostArch/$libFileName",
+                )
+            } else {
+                listOf("io/github/kotlinmania/sharedlibrary/native/$hostPlatform-$hostArch/$libFileName")
+            }
+        for (resourcePath in resourcePaths) {
+            val stream = DynamiclibraryDlDynamicLibraryJniBridge::class.java.classLoader?.getResourceAsStream(resourcePath) ?: continue
             val suffix = "." + libFileName.substringAfterLast('.')
             val extracted = java.nio.file.Files.createTempFile("sharedlibrary_jni-", suffix).toFile()
             extracted.deleteOnExit()
